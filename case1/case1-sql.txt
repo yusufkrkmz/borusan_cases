@@ -1,0 +1,97 @@
+--Tablo Oluşturma
+DROP TABLE IF EXISTS usedcars;
+
+CREATE TABLE usedcars (
+    id INT PRIMARY KEY,
+    brand VARCHAR(50),
+    model VARCHAR(50),
+    year INT,
+    mileage INT,
+    price DECIMAL(10,2),
+    listing_date DATE,
+    sale_date DATE,
+    region VARCHAR(50)
+);
+
+--Örnek Veriler
+INSERT INTO usedcars (id, brand, model, year, mileage, price, listing_date, sale_date, region) VALUES
+(1, 'Toyota', 'Camry', 2018, 45000, 18000, '2023-01-10', '2023-02-15', 'California'),
+(2, 'Toyota', 'Corolla', 2020, 30000, 17000, '2023-03-05', '2023-04-01', 'California'),
+(3, 'Honda', 'Civic', 2017, 60000, 15000, '2023-01-20', '2023-03-01', 'Texas'),
+(4, 'Honda', 'Accord', 2019, 35000, 20000, '2023-02-01', '2023-03-15', 'Texas'),
+(5, 'Ford', 'Focus', 2016, 75000, 12000, '2023-01-15', '2023-04-10', 'Florida'),
+(6, 'Ford', 'Fusion', 2021, 15000, 25000, '2023-02-20', '2023-03-05', 'Florida'),
+(7, 'BMW', '3 Series', 2018, 40000, 27000, '2023-01-25', '2023-02-20', 'New York'),
+(8, 'BMW', '5 Series', 2020, 25000, 40000, '2023-03-01', '2023-03-30', 'New York'),
+(9, 'Nissan', 'Altima', 2017, 50000, 14000, '2023-02-05', '2023-05-01', 'Illinois'),
+(10,'Nissan', 'Sentra', 2019, 28000, 16000, '2023-03-10', '2023-03-25', 'Illinois');
+
+
+
+--Ham Veri Gösterimi
+SELECT 
+    brand       AS marka,
+    model       AS model,
+    year        AS yil,
+    mileage     AS km,
+    price       AS fiyat,
+    DATEDIFF(day, listing_date, sale_date) AS satis_suresi,
+    region      AS bolge
+FROM usedcars;
+
+
+--Marka Bazlı Ortalama ve Medyan Fiyat
+SELECT DISTINCT
+    brand,
+    AVG(price) OVER (PARTITION BY brand) AS ort_fiyat,
+    PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY price) 
+        OVER (PARTITION BY brand) AS medyan_fiyat,
+    COUNT(*) OVER (PARTITION BY brand) AS arac_sayisi
+FROM usedcars
+ORDER BY ort_fiyat DESC;
+
+
+--Bölge Bazlı Ortalama Fiyat
+SELECT 
+    region,
+    AVG(price) AS ort_fiyat,
+    COUNT(*)   AS arac_sayisi
+FROM usedcars
+GROUP BY region
+ORDER BY ort_fiyat DESC;
+
+
+--Marka Bazlı Window Dağılımı
+SELECT 
+    brand,
+    model,
+    year,
+    mileage,
+    price,
+    AVG(price) OVER (PARTITION BY brand) AS marka_ort_fiyat,
+    price - AVG(price) OVER (PARTITION BY brand) AS fark_marka
+FROM usedcars;
+
+
+--Bölge + Marka Bazlı Window Dağılımı
+SELECT 
+    region,
+    brand,
+    model,
+    year,
+    mileage,
+    price,
+    AVG(price) OVER (PARTITION BY region, brand) AS bolge_marka_ort_fiyat,
+    price - AVG(price) OVER (PARTITION BY region, brand) AS fark_bolge_marka
+FROM usedcars;
+
+
+--Satış Süresi Analizi
+SELECT 
+    brand,
+    AVG(price) AS ort_fiyat,
+    AVG(DATEDIFF(day, listing_date, sale_date)) AS ort_satis_suresi
+FROM usedcars
+GROUP BY brand
+ORDER BY ort_satis_suresi;
+
